@@ -53,7 +53,6 @@ namespace DeltaLake.Bridge
 
             var val = ByteArrayRef.RentUtf8(str);
             toKeepAlive.Add(val);
-            toKeepAlive.Add(val.Ref);
             return val.Ref.Ref;
         }
 
@@ -166,6 +165,11 @@ namespace DeltaLake.Bridge
             // purpose of this separate dispose call
             GC.KeepAlive(toKeepAlive);
             GC.SuppressFinalize(this);
+        }
+
+        ~Scope()
+        {
+          Dispose();
         }
     }
 }

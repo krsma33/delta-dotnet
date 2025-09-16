@@ -1,20 +1,26 @@
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
 namespace DeltaLake.Bridge
 {
-    internal sealed class Map
+    internal sealed class Map : SafeHandle
     {
-        private unsafe Map(Interop.Map* inner)
+        private unsafe Map(Runtime runtime, Interop.Map* inner)
+            : base(IntPtr.Zero, true)
         {
             Ref = inner;
+            this.runtime = runtime;
         }
 
+        private readonly Runtime runtime;
         public unsafe Interop.Map* Ref { get; }
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
 
         public static unsafe Map FromDictionary(Runtime runtime, IReadOnlyCollection<KeyValuePair<string, string>> source)
         {
-            var map = Interop.Methods.map_new(runtime.Ptr, (nuint)source.Count);
+            var map = Interop.Methods.map_new(runtime.RawPtr, (nuint)source.Count);
             foreach (var (key, value) in source)
             {
                 using var keyRef = ByteArrayRef.RentUtf8(key);
@@ -22,12 +28,12 @@ namespace DeltaLake.Bridge
                 WriteTuple(map, keyRef.Ref, valueRef.Ref);
             }
 
-            return new Map(map);
+            return new Map(runtime, map);
         }
 
         public static unsafe Map FromOptionalDictionary(Runtime runtime, IReadOnlyCollection<KeyValuePair<string, string?>> source)
         {
-            var map = Interop.Methods.map_new(runtime.Ptr, (nuint)source.Count);
+            var map = Interop.Methods.map_new(runtime.RawPtr, (nuint)source.Count);
             foreach (var (key, value) in source)
             {
                 using var keyRef = ByteArrayRef.RentUtf8(key);
@@ -43,7 +49,7 @@ namespace DeltaLake.Bridge
 
             }
 
-            return new Map(map);
+            return new Map(runtime, map);
         }
 
         private static unsafe void WriteTuple(Interop.Map* map, ByteArrayRef keyRef, ByteArrayRef valueRef)
@@ -87,6 +93,20 @@ namespace DeltaLake.Bridge
             {
                 keyRefHandle.Free();
             }
+        }
+
+        protected override bool ReleaseHandle()
+        {
+            if (IsInvalid)
+            {
+                return false;
+            }
+
+            unsafe
+            {
+                runtime.FreeMap(Ref);
+            }
+            return true;
         }
     }
 }

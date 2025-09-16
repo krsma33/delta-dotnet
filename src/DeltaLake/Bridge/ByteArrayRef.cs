@@ -58,7 +58,7 @@ namespace DeltaLake.Bridge
         /// <summary>
         /// Gets empty byte array.
         /// </summary>
-        public static ByteArrayRef Empty { get; } = new(Array.Empty<byte>());
+        public static ByteArrayRef Empty { get; } = UnpinnedEmpty();
 
         /// <summary>
         /// Gets current byte array for this ref.
@@ -119,5 +119,18 @@ namespace DeltaLake.Bridge
         /// <returns>String.</returns>
         public static unsafe string ToUtf8(Interop.ByteArrayRef byteArray) =>
             StrictUTF8.GetString(byteArray.data, (int)byteArray.size);
+
+        private static ByteArrayRef UnpinnedEmpty()
+        {
+            return new ByteArrayRef(Array.Empty<byte>())
+            {
+                Ref = new Interop.ByteArrayRef { data = null, size = UIntPtr.Zero }
+            };
+        }
+
+        ~ByteArrayRef()
+        {
+          Dispose();
+        }
     }
 }

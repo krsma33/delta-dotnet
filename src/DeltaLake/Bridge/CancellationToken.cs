@@ -25,7 +25,7 @@ namespace DeltaLake.Bridge
         }
 
         /// <inheritdoc/>
-        public override unsafe bool IsInvalid => false;
+        public override unsafe bool IsInvalid => handle == IntPtr.Zero;
 
         /// <summary>
         /// Gets internal token pointer.
@@ -66,6 +66,7 @@ namespace DeltaLake.Bridge
         /// <inheritdoc/>
         protected override unsafe bool ReleaseHandle()
         {
+            if (IsInvalid) return false;
             Interop.Methods.cancellation_token_free(Ptr);
             return true;
         }

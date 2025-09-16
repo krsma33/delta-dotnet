@@ -9,7 +9,7 @@ namespace DeltaLake.Bridge
     internal sealed class ByteArray : SafeHandle
     {
         private readonly Runtime runtime;
-        private readonly unsafe Interop.ByteArray* byteArray;
+        private unsafe Interop.ByteArray* ByteArrayHandle => (Interop.ByteArray*)handle;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ByteArray"/> class.
@@ -20,11 +20,11 @@ namespace DeltaLake.Bridge
             : base((IntPtr)byteArray, true)
         {
             this.runtime = runtime;
-            this.byteArray = byteArray;
+            SetHandle((IntPtr)byteArray);
         }
 
         /// <inheritdoc/>
-        public override unsafe bool IsInvalid => false;
+        public override unsafe bool IsInvalid => handle == IntPtr.Zero;
 
         /// <summary>
         /// Convert the byte array to a UTF8 string.
@@ -34,7 +34,7 @@ namespace DeltaLake.Bridge
         {
             unsafe
             {
-                return ByteArrayRef.StrictUTF8.GetString(byteArray->data, (int)byteArray->size);
+                return ByteArrayRef.StrictUTF8.GetString(ByteArrayHandle->data, (int)ByteArrayHandle->size);
             }
         }
 
@@ -46,8 +46,8 @@ namespace DeltaLake.Bridge
         {
             unsafe
             {
-                var bytes = new byte[(int)byteArray->size];
-                Marshal.Copy((IntPtr)byteArray->data, bytes, 0, (int)byteArray->size);
+                var bytes = new byte[(int)ByteArrayHandle->size];
+                Marshal.Copy((IntPtr)ByteArrayHandle->data, bytes, 0, (int)ByteArrayHandle->size);
                 return bytes;
             }
         }
@@ -55,7 +55,8 @@ namespace DeltaLake.Bridge
         /// <inheritdoc/>
         protected override unsafe bool ReleaseHandle()
         {
-            runtime.FreeByteArray(byteArray);
+            if (IsInvalid) return false;
+            runtime.FreeByteArray(ByteArrayHandle);
             return true;
         }
     }
