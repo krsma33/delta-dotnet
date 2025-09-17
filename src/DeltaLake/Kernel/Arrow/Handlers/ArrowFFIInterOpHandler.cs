@@ -55,6 +55,8 @@ namespace DeltaLake.Kernel.Arrow.Handlers
             // Allocate memory for the pointers array that will replace the old
             // pointers array.
             //
+            ArrowFFIData** oldArrowStructsArrayPtr = context->ArrowStructs;
+            ParquetStringPartitions** oldPartitionsArrayPtr = context->Partitions;
             ArrowFFIData** newArrowStructsArrayPtr = (ArrowFFIData**)Marshal.AllocHGlobal(sizeof(ArrowFFIData*) * (context->NumBatches + 1));
             ParquetStringPartitions** newPartitionsArrayPtr = (ParquetStringPartitions**)Marshal.AllocHGlobal(sizeof(ParquetStringPartitions*) * (context->NumBatches + 1));
 
@@ -84,6 +86,16 @@ namespace DeltaLake.Kernel.Arrow.Handlers
 
             context->ArrowStructs = newArrowStructsArrayPtr;
             context->Partitions = newPartitionsArrayPtr;
+
+            // Free the previous pointer arrays (not the pointed elements)
+            if (oldArrowStructsArrayPtr != null && context->NumBatches > 0)
+            {
+                Marshal.FreeHGlobal((IntPtr)oldArrowStructsArrayPtr);
+            }
+            if (oldPartitionsArrayPtr != null && context->NumBatches > 0)
+            {
+                Marshal.FreeHGlobal((IntPtr)oldPartitionsArrayPtr);
+            }
 
             context->NumBatches++;
         }

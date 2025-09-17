@@ -155,6 +155,9 @@ namespace DeltaLake.Kernel.State
                                 Marshal.FreeHGlobal((IntPtr)partitions->ColNames[j]);
                                 Marshal.FreeHGlobal((IntPtr)partitions->ColValues[j]);
                             }
+                            // Free the pointer arrays themselves
+                            Marshal.FreeHGlobal((IntPtr)partitions->ColNames);
+                            Marshal.FreeHGlobal((IntPtr)partitions->ColValues);
                             Marshal.FreeHGlobal((IntPtr)partitions);
                             this.arrowContext->Partitions[i] = null;
                         }

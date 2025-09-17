@@ -9,12 +9,12 @@ namespace DeltaLake.Bridge
         private unsafe Map(Runtime runtime, Interop.Map* inner)
             : base(IntPtr.Zero, true)
         {
-            Ref = inner;
+            SetHandle((IntPtr)inner);
             this.runtime = runtime;
         }
 
         private readonly Runtime runtime;
-        public unsafe Interop.Map* Ref { get; }
+        public unsafe Interop.Map* Ref => (Interop.Map*)handle;
 
         public override bool IsInvalid => handle == IntPtr.Zero;
 
@@ -104,7 +104,7 @@ namespace DeltaLake.Bridge
 
             unsafe
             {
-                runtime.FreeMap(Ref);
+                SetHandle(IntPtr.Zero);
             }
             return true;
         }
